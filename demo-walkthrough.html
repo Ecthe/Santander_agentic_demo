@@ -1,0 +1,1010 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>Santander Agentic Commerce — 端到端体感 Demo</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Helvetica Neue", Arial, sans-serif;
+    background: #0d1117;
+    color: #e6edf3;
+    line-height: 1.55;
+    padding: 28px 20px;
+    max-width: 1320px;
+    margin: 0 auto;
+  }
+  h1 { font-size: 21px; font-weight: 600; margin-bottom: 4px; color: #fff; }
+  .subtitle { color: #8b949e; font-size: 13px; margin-bottom: 20px; max-width: 920px; }
+  .controls { display: flex; gap: 12px; margin-bottom: 20px; align-items: center; flex-wrap: wrap; }
+  .toggle { display: inline-flex; background: #161b22; border: 1px solid #30363d; border-radius: 8px; overflow: hidden; }
+  .toggle button { background: transparent; color: #8b949e; border: none; padding: 9px 16px; font-size: 13px; cursor: pointer; font-family: inherit; }
+  .toggle button.active.mc { background: linear-gradient(90deg, #EB001B, #F79E1B); color: #fff; }
+  .toggle button.active.visa { background: #1A1F71; color: #fff; }
+  .step-nav { display: flex; gap: 6px; margin-bottom: 18px; overflow-x: auto; padding-bottom: 6px; }
+  .step-nav button { background: #161b22; color: #8b949e; border: 1px solid #30363d; border-radius: 6px; padding: 7px 11px; font-size: 12px; cursor: pointer; white-space: nowrap; font-family: inherit; }
+  .step-nav button.active { background: #1f6feb; color: #fff; border-color: #1f6feb; }
+  .step-nav button.done { background: #033a16; color: #4ac26b; border-color: #033a16; }
+  .card { background: #161b22; border: 1px solid #30363d; border-radius: 12px; padding: 22px; margin-bottom: 14px; }
+  .card h2 { font-size: 17px; color: #fff; margin-bottom: 4px; display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+  .badge { background: #1f6feb; color: #fff; padding: 2px 8px; border-radius: 12px; font-size: 11px; font-weight: 600; }
+  .badge.user { background: #2da44e; }
+  .badge.agent { background: #fb8500; }
+  .badge.merchant { background: #0969da; }
+  .badge.network { background: #6e40c9; }
+  .badge.issuer { background: #cf222e; }
+  .timeline { color: #8b949e; font-size: 12px; margin-bottom: 16px; }
+  .row { display: grid; grid-template-columns: 360px 1fr; gap: 18px; margin-top: 14px; }
+  @media (max-width: 900px) { .row { grid-template-columns: 1fr; } }
+  .panel { background: #0d1117; border: 1px solid #30363d; border-radius: 8px; padding: 14px; }
+  .panel h3 { font-size: 11px; color: #8b949e; text-transform: uppercase; letter-spacing: 0.6px; margin-bottom: 10px; }
+
+  /* === Phone frame === */
+  .phone {
+    width: 320px;
+    margin: 0 auto;
+    background: #000;
+    border-radius: 38px;
+    padding: 10px;
+    box-shadow: 0 8px 30px rgba(0,0,0,0.5);
+    border: 2px solid #1a1a1a;
+  }
+  .phone-screen {
+    background: #fff;
+    border-radius: 30px;
+    overflow: hidden;
+    color: #1f2328;
+    font-size: 13px;
+    min-height: 540px;
+    position: relative;
+  }
+  .status-bar { display: flex; justify-content: space-between; padding: 10px 22px 4px; font-size: 11px; font-weight: 600; color: #000; }
+  .notch { position: absolute; top: 0; left: 50%; transform: translateX(-50%); width: 90px; height: 22px; background: #000; border-radius: 0 0 14px 14px; }
+
+  /* === Santander app === */
+  .santander-app .header {
+    background: linear-gradient(180deg, #EC0000, #BA0000);
+    color: #fff;
+    padding: 28px 18px 22px;
+    text-align: left;
+  }
+  .santander-app .header .logo { font-weight: 700; font-size: 13px; letter-spacing: 0.5px; opacity: 0.85; margin-bottom: 14px; }
+  .santander-app .header h4 { font-size: 16px; font-weight: 600; margin-bottom: 2px; }
+  .santander-app .header .sub { font-size: 11px; opacity: 0.85; }
+  .santander-app .body { padding: 16px 18px; }
+  .santander-app .field { background: #f6f8fa; border-radius: 10px; padding: 10px 12px; margin-bottom: 8px; }
+  .santander-app .field label { display: block; font-size: 10px; color: #67737e; text-transform: uppercase; letter-spacing: 0.4px; margin-bottom: 2px; }
+  .santander-app .field .val { color: #1f2328; font-weight: 500; font-size: 13px; }
+  .santander-app .btn-primary {
+    background: #EC0000; color: #fff; border: none; padding: 13px;
+    border-radius: 24px; font-weight: 600; font-size: 13px;
+    width: 100%; margin-top: 12px; font-family: inherit; cursor: pointer;
+  }
+  .santander-app.visa-mode .header { background: linear-gradient(180deg, #1A1F71, #131845); }
+  .santander-app.visa-mode .btn-primary { background: #1A1F71; }
+  .biometric-prompt {
+    background: #fff; padding: 18px;
+    border: 2px solid #EC0000; border-radius: 14px;
+    text-align: center; margin-top: 10px;
+  }
+  .biometric-prompt .icon { font-size: 32px; }
+
+  /* === Copilot chat === */
+  .copilot-app { background: #fafafa; }
+  .copilot-app .topbar {
+    background: linear-gradient(90deg, #6E62B5, #0078D4);
+    color: #fff; padding: 12px 16px; font-weight: 600; font-size: 13px;
+    display: flex; align-items: center; gap: 8px;
+  }
+  .copilot-app .topbar .sparkle { font-size: 14px; }
+  .copilot-app .chat { padding: 12px; }
+  .msg { padding: 10px 12px; border-radius: 14px; margin-bottom: 8px; font-size: 12px; max-width: 88%; line-height: 1.5; }
+  .msg.user { background: #0078D4; color: #fff; margin-left: auto; border-bottom-right-radius: 4px; }
+  .msg.bot { background: #fff; color: #1f2328; border: 1px solid #e1e4e8; border-bottom-left-radius: 4px; }
+  .msg.bot .think { color: #6e7681; font-style: italic; font-size: 11px; }
+  .product-card { background: #fff; border: 1px solid #e1e4e8; border-radius: 10px; padding: 10px; margin: 6px 0; font-size: 12px; }
+  .product-card .name { font-weight: 600; color: #1f2328; }
+  .product-card .price { color: #cf222e; font-weight: 700; font-size: 14px; }
+  .product-card .merchant { color: #57606a; font-size: 11px; }
+  .checkout-bar {
+    background: linear-gradient(90deg, #EB001B, #F79E1B);
+    color: #fff; padding: 10px 12px; border-radius: 8px;
+    font-size: 12px; font-weight: 600;
+    display: flex; align-items: center; justify-content: space-between;
+    margin-top: 6px;
+  }
+
+  /* === Merchant page === */
+  .merchant-page { background: #fff; }
+  .merchant-page .top-banner { padding: 14px 18px; border-bottom: 1px solid #e1e4e8; }
+  .merchant-page .brand { font-weight: 700; font-size: 16px; letter-spacing: 0.5px; }
+  .merchant-page.sepiia .brand { color: #000; }
+  .merchant-page.ateneo .brand { color: #6d2929; font-family: Georgia, serif; }
+  .merchant-page.cacau .brand { color: #8B4513; font-family: Georgia, serif; }
+  .merchant-page .item { padding: 14px 18px; display: flex; gap: 12px; align-items: center; border-bottom: 1px solid #f1f3f5; }
+  .merchant-page .item .img {
+    width: 60px; height: 60px; border-radius: 8px;
+    background: #f6f8fa; display: flex; align-items: center; justify-content: center;
+    font-size: 30px;
+  }
+  .merchant-page .item .info { flex: 1; }
+  .merchant-page .item .info .n { font-weight: 600; font-size: 13px; }
+  .merchant-page .item .info .p { color: #cf222e; font-weight: 700; font-size: 14px; }
+  .merchant-page .verified-banner {
+    background: linear-gradient(90deg, #dafbe1, #ddf4ff);
+    color: #1a7f37; padding: 10px 14px;
+    margin: 0 18px 12px; border-radius: 8px;
+    font-size: 12px; font-weight: 600;
+    display: flex; align-items: center; gap: 8px;
+    border: 1px solid #4ac26b;
+  }
+  .merchant-page.visa-mode .verified-banner {
+    background: linear-gradient(90deg, #e0e7ff, #ddf4ff);
+    color: #1A1F71; border-color: #1A1F71;
+  }
+  .merchant-page .checkout-form { padding: 14px 18px; }
+  .merchant-page .form-row { background: #f6f8fa; padding: 8px 12px; border-radius: 8px; margin-bottom: 6px; font-size: 12px; }
+  .merchant-page .form-row label { font-size: 10px; color: #67737e; display: block; text-transform: uppercase; letter-spacing: 0.4px; }
+  .merchant-page .form-row .v { font-weight: 500; font-family: "SF Mono", Consolas, monospace; }
+  .merchant-page .form-row.token { background: #fff8e1; border: 1px solid #d4a418; }
+  .merchant-page .pay-btn {
+    background: #000; color: #fff; border: none; padding: 12px;
+    border-radius: 8px; font-weight: 600; font-size: 13px;
+    width: 100%; margin-top: 8px; font-family: inherit; cursor: pointer;
+  }
+  .merchant-page.ateneo .pay-btn { background: #6d2929; }
+  .merchant-page.cacau .pay-btn { background: #8B4513; }
+
+  /* === Lock screen === */
+  .lockscreen {
+    background:
+      linear-gradient(180deg, rgba(0,0,0,0.6), rgba(0,0,0,0.3) 30%, transparent 50%, rgba(0,0,0,0.4)),
+      linear-gradient(135deg, #1a3d7d 0%, #4a1d6e 50%, #1a3d7d 100%);
+    color: #fff; min-height: 540px; padding: 50px 18px 18px; position: relative;
+  }
+  .lockscreen .time { font-size: 56px; font-weight: 300; text-align: center; line-height: 1; }
+  .lockscreen .date { font-size: 14px; text-align: center; opacity: 0.85; margin-bottom: 22px; }
+  .notification {
+    background: rgba(40, 40, 40, 0.78);
+    backdrop-filter: blur(20px);
+    border-radius: 16px; padding: 12px 14px;
+    color: #fff; font-size: 12px;
+    margin-bottom: 8px;
+  }
+  .notification .header { display: flex; align-items: center; gap: 8px; margin-bottom: 4px; }
+  .notification .app-icon {
+    width: 18px; height: 18px; border-radius: 4px;
+    background: #EC0000;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 11px; font-weight: 700;
+  }
+  .notification.visa .app-icon { background: #1A1F71; }
+  .notification .app-name { font-size: 10px; font-weight: 600; flex: 1; }
+  .notification .time-ago { font-size: 10px; opacity: 0.7; }
+  .notification .title { font-weight: 600; font-size: 13px; margin-bottom: 2px; }
+  .notification .body { font-size: 12px; opacity: 0.9; line-height: 1.4; }
+
+  /* === Backend === */
+  .backend-flow { background: #0d1117; padding: 14px; border-radius: 8px; font-family: "SF Mono", monospace; font-size: 11px; line-height: 1.7; }
+  .backend-flow .step { padding: 4px 0; }
+  .backend-flow .pass { color: #4ac26b; }
+  .backend-flow .label { color: #ffa500; }
+  .backend-flow .meta { color: #8b949e; }
+  .backend-flow .arrow { color: #ff7b72; }
+
+  pre {
+    background: #010409; border: 1px solid #21262d;
+    padding: 11px; border-radius: 6px; font-size: 11px;
+    color: #c9d1d9; overflow-x: auto;
+    font-family: "SF Mono", Consolas, Monaco, monospace; line-height: 1.5;
+  }
+  pre .k { color: #ff7b72; } pre .s { color: #a5d6ff; } pre .n { color: #79c0ff; }
+  pre .c { color: #8b949e; font-style: italic; }
+  pre .h { background: rgba(255, 200, 0, 0.13); padding: 0 4px; border-left: 2px solid #ffa500; display: inline-block; }
+
+  .who-list { font-size: 12px; color: #8b949e; line-height: 1.8; }
+  .who-list strong { color: #e6edf3; font-weight: 600; }
+  .insight { background: #1a1f29; border-left: 3px solid #ffa500; padding: 12px 16px; margin-top: 14px; font-size: 13px; color: #e6edf3; border-radius: 0 6px 6px 0; }
+  .insight strong { color: #ffa500; }
+  .footer { margin-top: 26px; padding: 14px; background: #161b22; border-radius: 8px; font-size: 12px; color: #8b949e; text-align: center; }
+  .footer a { color: #58a6ff; text-decoration: none; }
+  .step-controls { display: flex; justify-content: space-between; margin-top: 18px; }
+  .step-controls button { background: #1f6feb; color: #fff; border: none; padding: 10px 20px; border-radius: 6px; font-size: 13px; cursor: pointer; font-family: inherit; }
+  .step-controls button:disabled { background: #30363d; color: #6e7681; cursor: not-allowed; }
+  .step-controls .prev { background: #30363d; }
+  .legend { font-size: 11px; color: #8b949e; margin-top: 8px; font-style: italic; text-align: center; }
+</style>
+</head>
+<body>
+
+<h1>Santander Agentic Commerce — 端到端体感 Demo</h1>
+<p class="subtitle">还原 2026/03 Santander 两笔 pilot 的真实客户端 UI 体验:欧洲走 <strong>Microsoft Copilot Checkout + Mastercard Agent Pay</strong>(Santander Móvil 配置 + Copilot 聊天下单);拉美走 <strong>Santander Móvil 内建 Asistente + Visa Intelligent Commerce</strong>。商户用真实品牌:Sepiia(西班牙手作 T 恤)、El Ateneo(布宜诺斯艾利斯 iconic 书店)、Cacau Show(巴西巧克力连锁)。</p>
+
+<div class="controls">
+  <span style="font-size:12px;color:#8b949e;">选一条线:</span>
+  <div class="toggle" id="line-toggle">
+    <button class="active mc" data-line="mc">🇪🇸 Europe · MC + Copilot · Sepiia T-shirt</button>
+    <button class="visa" data-line="visa">🇦🇷 LatAm · Visa + Santander Assistant · El Ateneo book</button>
+  </div>
+</div>
+
+<div class="step-nav" id="step-nav"></div>
+<div id="step-content"></div>
+<div class="step-controls">
+  <button class="prev" id="prev-btn">← 上一步</button>
+  <button id="next-btn">下一步 →</button>
+</div>
+
+<div class="footer">
+  所有手机界面均为基于公开品牌资料和 Santander/Mastercard/Visa 真实产品口径的还原。<strong>不是真实截图</strong>。
+  · 跑真代码:<a href="https://github.com/visa/trusted-agent-protocol" target="_blank">visa/trusted-agent-protocol</a>
+  · <a href="https://github.com/visa/ai" target="_blank">visa/ai</a>
+</div>
+
+<script>
+
+// ============ STEPS ============
+const STEPS = [
+
+// ============ STEP 1: 在 Santander App 里授权 Agent ============
+{
+  title: "在银行 App 里授权一个 Agent",
+  timeline: "用户主动操作 · 5 ~ 30 秒,只这一次,后续都自动",
+  actor: "user",
+  actorLabel: "User → Santander Móvil",
+  mc: {
+    visual: `
+      <div class="phone">
+        <div class="notch"></div>
+        <div class="phone-screen santander-app">
+          <div class="status-bar"><span>9:41</span><span>⚡ 100%</span></div>
+          <div class="header">
+            <div class="logo">🔥 Santander</div>
+            <h4>Connect Copilot to your cards</h4>
+            <div class="sub">Your agent can shop for you within rules you define</div>
+          </div>
+          <div class="body">
+            <div class="field"><label>Card</label><div class="val">Mastercard World Elite •••• 4521</div></div>
+            <div class="field"><label>Assistant</label><div class="val">Microsoft Copilot · Shopping</div></div>
+            <div class="field"><label>Per-purchase limit</label><div class="val">€50</div></div>
+            <div class="field"><label>Allowed categories</label><div class="val">Books · Clothing · Home</div></div>
+            <div class="field"><label>Validity</label><div class="val">7 days from now</div></div>
+            <button class="btn-primary">Confirm with Touch ID</button>
+            <div class="biometric-prompt">
+              <div class="icon">🆔</div>
+              <div style="font-weight:600;font-size:13px;margin:6px 0 2px;">Touch ID</div>
+              <div style="font-size:11px;color:#67737e;">Sign agent authorization</div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="legend">Santander Móvil (España) · pantalla nueva "Asistentes" lanzada con la app global 2026/03</div>
+    `,
+    backend: `
+      <div class="backend-flow">
+<div class="step"><span class="label">[Client signs with Passkey]</span></div>
+<div class="step"><span class="meta">User biometric → device-attested signature</span></div>
+<div class="step"><span class="arrow">↓</span></div>
+<div class="step"><span class="label">[Santander Issuer]</span> derives <strong>Agentic Token</strong></div>
+<div class="step"><span class="meta">  base = Network Token from PAN •••• 4521</span></div>
+<div class="step"><span class="meta">  +</span> <span class="pass">agent_id, consent_hash, scope</span></div>
+<div class="step"><span class="arrow">↓</span></div>
+<div class="step"><span class="label">[Mastercard]</span> registers the token in its <strong>Agent Registry</strong></div>
+<div class="step"><span class="pass">  ✓ token now available to Copilot, doesn't show as a regular card</span></div>
+      </div>
+      <pre style="margin-top:10px;"><span class="c">// Token that now lives in Copilot Checkout</span>
+{
+  <span class="k">"token_type"</span>: <span class="s">"agentic_token"</span>,
+  <span class="k">"network_token"</span>: <span class="s">"5413330089634521"</span>,
+  <span class="k">"agent_id"</span>: <span class="s">"copilot.shopping.v3"</span>,
+  <span class="h"><span class="k">"consent_policy_hash"</span>: <span class="s">"0x9f2a8b...c4e1"</span></span>,
+  <span class="k">"scope"</span>: { <span class="k">"limit_eur"</span>: <span class="n">50</span>, <span class="k">"mccs"</span>: [<span class="s">"5651"</span>,<span class="s">"5942"</span>] },
+  <span class="k">"valid_until"</span>: <span class="s">"2026-03-09T09:41Z"</span>
+}</pre>
+    `
+  },
+  visa: {
+    visual: `
+      <div class="phone">
+        <div class="notch"></div>
+        <div class="phone-screen santander-app visa-mode">
+          <div class="status-bar"><span>09:41</span><span>⚡ 95%</span></div>
+          <div class="header">
+            <div class="logo">🔥 Santander Argentina</div>
+            <h4>Activate Shopping Assistant</h4>
+            <div class="sub">Shop anywhere in LatAm without opening each store's app</div>
+          </div>
+          <div class="body">
+            <div class="field"><label>Card</label><div class="val">Visa Signature •••• 8867</div></div>
+            <div class="field"><label>Allowed countries</label><div class="val">🇦🇷 🇧🇷 🇨🇱 🇲🇽 🇺🇾</div></div>
+            <div class="field"><label>Per-purchase limit</label><div class="val">USD $80</div></div>
+            <div class="field"><label>Visa Payment Passkey</label><div class="val" style="color:#1A1F71;">✓ Generated (FIDO2)</div></div>
+            <button class="btn-primary">Activate with Face ID</button>
+            <div style="background:#f0f4ff;border-left:3px solid #1A1F71;padding:8px 10px;margin-top:10px;border-radius:6px;font-size:11px;color:#1A1F71;">
+              ℹ️ The assistant lives inside your Santander app. No external chatbot needed.
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="legend">Santander Móvil (LatAm) · built-in native Assistant · powered by Visa Intelligent Commerce</div>
+    `,
+    backend: `
+      <div class="backend-flow">
+<div class="step"><span class="label">[Face ID + step-up SMS]</span> → generates Passkey FIDO2</div>
+<div class="step"><span class="arrow">↓</span></div>
+<div class="step"><span class="label">[VTS - Visa Token Service]</span> tokenizes PAN •••• 8867</div>
+<div class="step"><span class="meta">  binds token ↔ Passkey ↔ user identity</span></div>
+<div class="step"><span class="arrow">↓</span></div>
+<div class="step"><span class="label">[Visa Intelligent Commerce]</span> enrolls the credential</div>
+<div class="step"><span class="pass">  ✓ Cloud Token Framework activates the token</span></div>
+<div class="step"><span class="pass">  ✓ scope = AR/BR/CL/MX/UY, max $80</span></div>
+      </div>
+      <pre style="margin-top:10px;">{
+  <span class="k">"credential_type"</span>: <span class="s">"vic_agent_credential"</span>,
+  <span class="k">"vts_token"</span>: <span class="s">"4147202012348867"</span>,
+  <span class="h"><span class="k">"passkey_id"</span>: <span class="s">"pk_fido2_a3f9c2..."</span></span>,
+  <span class="k">"scope"</span>: { <span class="k">"countries"</span>: [<span class="s">"AR"</span>,<span class="s">"BR"</span>,<span class="s">"CL"</span>,<span class="s">"MX"</span>,<span class="s">"UY"</span>], <span class="k">"max_usd"</span>: <span class="n">80</span> },
+  <span class="k">"valid_until"</span>: <span class="s">"2026-03-13T22:00Z"</span>
+}</pre>
+    `
+  },
+  insight: "<strong>体感差异极关键</strong>:Mastercard 线是 <strong>外部 Agent(Copilot)+ 银行卡</strong>——Santander Móvil 像在配置一个第三方应用的权限;Visa 线是 <strong>银行 App 内置 Asistente</strong>——用户从头到尾不离开 Santander 应用。<br>这其实是两家卡组织在客户体验思路上的本质分歧:<strong>MC 让 LLM 公司当前端,VIC 让银行当前端</strong>。这一笔具体到 Santander 的两次 pilot,刚好把两条路各演示了一遍。",
+  who: "<strong>用户</strong>:在 Santander Móvil 里给 Agent 设规则、做生物识别<br><strong>Issuer(Santander)</strong>:派生 token 写进各自卡组织的 Registry<br><strong>Agent</strong>:还没出场;只是被注册成了「许可对象」"
+},
+
+// ============ STEP 2: 用户向 Agent 下指令 ============
+{
+  title: "用户向 Agent 下指令",
+  timeline: "T+0 · 用户的最后一次出场,然后就走开",
+  actor: "user",
+  actorLabel: "User → Agent",
+  mc: {
+    visual: `
+      <div class="phone">
+        <div class="notch"></div>
+        <div class="phone-screen copilot-app">
+          <div class="status-bar"><span>9:43</span><span>⚡ 100%</span></div>
+          <div class="topbar"><span class="sparkle">✦</span> Copilot · Shopping</div>
+          <div class="chat">
+            <div class="msg user">I need a handcrafted Spanish T-shirt, organic cotton, under €50. I want it for the weekend.</div>
+            <div class="msg bot">
+              <div class="think">🔍 Searching Spanish artisan brands with stock available…</div>
+              <div style="margin-top:8px;">Found 3 options. I recommend this one:</div>
+              <div class="product-card">
+                <div class="merchant">SEPIIA · sepiia.com</div>
+                <div class="name">Organic Cotton T-shirt · M</div>
+                <div class="price">€38.00</div>
+                <div style="font-size:10px;color:#57606a;margin-top:4px;">100% organic cotton · 24h shipping</div>
+              </div>
+              <div style="font-size:11px;color:#57606a;margin-top:6px;">Within your limit (€50). Buy it?</div>
+            </div>
+            <div class="msg user">Yes, go for it.</div>
+            <div class="checkout-bar">
+              <span>🛒 Paying with Mastercard Agent Pay</span>
+              <span>→</span>
+            </div>
+            <div style="font-size:10px;color:#8b949e;text-align:center;margin-top:6px;">No further confirmation required</div>
+          </div>
+        </div>
+      </div>
+      <div class="legend">Microsoft Copilot · Edge sidebar or standalone app</div>
+    `,
+    backend: `
+      <div class="backend-flow">
+<div class="step"><span class="label">[Copilot]</span> receives user intent</div>
+<div class="step"><span class="meta">  → structures it as internal JSON</span></div>
+<div class="step"><span class="arrow">↓</span></div>
+<div class="step"><span class="label">[Copilot]</span> runs web search + ranking</div>
+<div class="step"><span class="meta">  filters: stock + country + delivery time + reviews</span></div>
+<div class="step"><span class="arrow">↓</span></div>
+<div class="step"><span class="label">[Copilot Checkout]</span> already has Agentic Token in memory</div>
+<div class="step"><span class="pass">  ✓ scope match: mcc 5651 ∈ [5651, 5942]</span></div>
+<div class="step"><span class="pass">  ✓ amount match: €38 &lt; €50</span></div>
+<div class="step"><span class="arrow">↓</span> continues to merchant…</div>
+      </div>
+      <div style="background:#1a1f29;border-left:3px solid #fb8500;padding:10px 12px;margin-top:10px;border-radius:0 6px 6px 0;font-size:12px;">
+        💡 <strong>This is exactly where OpenAI failed (Instant Checkout, killed 2026/03/04)</strong>: intentó ser él el "payment processor" en lugar de delegar al token del Issuer. The difference: <strong>Copilot doesn't own the token, it just presents it</strong>.
+      </div>
+    `
+  },
+  visa: {
+    visual: `
+      <div class="phone">
+        <div class="notch"></div>
+        <div class="phone-screen santander-app visa-mode">
+          <div class="status-bar"><span>09:43</span><span>⚡ 95%</span></div>
+          <div class="header" style="padding:18px 18px 14px;">
+            <div class="logo">🔥 Santander</div>
+            <h4 style="font-size:14px;">✦ Assistant</h4>
+          </div>
+          <div style="background:#f6f8fa;padding:12px;min-height:400px;">
+            <div class="msg user" style="background:#1A1F71;">For my Buenos Aires trip, buy me a Borges book. Argentine edition, in Spanish.</div>
+            <div class="msg bot">
+              <div class="think">🔍 Searching bookshops with stock in Buenos Aires…</div>
+              <div style="margin-top:8px;">Found a classic edition:</div>
+              <div class="product-card">
+                <div class="merchant">📚 El Ateneo Grand Splendid</div>
+                <div class="name">Ficciones — Jorge Luis Borges</div>
+                <div class="price">ARS 12.500</div>
+                <div style="font-size:10px;color:#57606a;margin-top:4px;">≈ USD $9.80 · hotel delivery · 24-48h</div>
+              </div>
+              <div style="font-size:11px;color:#57606a;margin-top:6px;">Within your limit. Authorization already signed, buying it.</div>
+            </div>
+            <div style="background:#1A1F71;color:#fff;padding:10px 12px;border-radius:8px;font-size:12px;font-weight:600;display:flex;justify-content:space-between;margin-top:8px;">
+              <span>💳 Paying with Visa Intelligent Commerce</span><span>→</span>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="legend">Built-in Assistant in Santander Móvil · no need to open merchant's app</div>
+    `,
+    backend: `
+      <div class="backend-flow">
+<div class="step"><span class="label">[Santander Asistente]</span> runs inside the bank</div>
+<div class="step"><span class="meta">  advantage: already has Passkey + VIC credential at hand</span></div>
+<div class="step"><span class="arrow">↓</span></div>
+<div class="step"><span class="label">[Visa MCP Server]</span> sandbox.mcp.visa.com/mcp/doc</div>
+<div class="step"><span class="meta">  assistant queries how to form the merchant request</span></div>
+<div class="step"><span class="arrow">↓</span></div>
+<div class="step"><span class="label">[Agent signs]</span> request with its private key</div>
+<div class="step"><span class="pass">  ✓ RFC 9421 HTTP Message Signature ready</span></div>
+<div class="step"><span class="arrow">↓</span> continues to merchant…</div>
+      </div>
+      <div style="background:#1a1f29;border-left:3px solid #6e40c9;padding:10px 12px;margin-top:10px;border-radius:0 6px 6px 0;font-size:12px;">
+        💡 Notice the user <strong>didn't need to confirm payment</strong>. The biometric authorization in Step 1 (the Passkey) covers this and any purchase within scope.
+      </div>
+    `
+  },
+  insight: "<strong>消费者体感的关键时刻</strong>:用户说完「sí, comprala」 → 没有任何「确认支付」弹窗、没有 OTP、没有 3DS challenge。<br>过去 PSD2 强 SCA 体验里,每笔卡支付都要弹窗——现在 Santander 把它「叠进了 Step 1 的一次 biometric」。<br>**这是 Santander 在监管灰区的真实赌注**:用 step 1 的一次 SCA 覆盖后续 N 次小额扣款。EBA / FCA 没明确批准但也没禁止。",
+  who: "<strong>用户</strong>:说一句话,确认一次,走开<br><strong>Agent</strong>(Copilot 或 Santander Asistente):接 intent → 搜索 → 比价 → 选定<br>**重点不同**:MC 线下,Copilot 是 Microsoft 的代理;Visa 线下,Asistente 是 Santander 自家的代理"
+},
+
+// ============ STEP 3: Agent 到达商户 ============
+{
+  title: "Agent 出现在商户网站(商户看到的是 trusted bot)",
+  timeline: "T+1s · 客户看不到这一步",
+  actor: "agent",
+  actorLabel: "Agent → Merchant via CDN",
+  mc: {
+    visual: `
+      <div class="phone">
+        <div class="notch"></div>
+        <div class="phone-screen merchant-page sepiia">
+          <div class="status-bar"><span>9:43</span><span>⚡ 100%</span></div>
+          <div class="top-banner">
+            <div class="brand">SEPIIA</div>
+            <div style="font-size:10px;color:#57606a;letter-spacing:1px;text-transform:uppercase;">Sustainable Spanish-Made</div>
+          </div>
+          <div class="verified-banner">
+            <span>✓</span>
+            <div>
+              <div>Verified AI Agent · Microsoft Copilot</div>
+              <div style="font-size:10px;font-weight:400;color:#1a7f37;opacity:0.85;">Cloudflare Web Bot Auth · signed RFC 9421</div>
+            </div>
+          </div>
+          <div class="item">
+            <div class="img">👕</div>
+            <div class="info">
+              <div class="n">Organic T-shirt · White M</div>
+              <div class="p">€38.00</div>
+              <div style="font-size:10px;color:#57606a;margin-top:2px;">✓ Stock confirmed</div>
+            </div>
+          </div>
+          <div style="padding:10px 18px;background:#f6f8fa;font-size:11px;color:#57606a;">
+            <strong style="color:#1f2328;">Why this green banner?</strong><br>
+            The agent's browser signed the request with a Mastercard-issued private key. Cloudflare verified it at the edge. Sepiia changes 0 lines of code — just turns on Web Bot Auth in its CDN.
+          </div>
+        </div>
+      </div>
+      <div class="legend">Sepiia — real Spanish sustainable clothing brand (sepiia.com)</div>
+    `,
+    backend: `
+      <div class="backend-flow">
+<div class="step"><span class="label">[Copilot agent]</span> → HTTP POST a sepiia.com/checkout</div>
+<div class="step"><span class="meta">  Signature-Input: sig1=(...);keyid="copilot-v3";alg="ed25519"</span></div>
+<div class="step"><span class="arrow">↓</span></div>
+<div class="step"><span class="label">[Cloudflare edge]</span> Web Bot Auth interceptor</div>
+<div class="step"><span class="pass">  ✓ keyid resolves in Mastercard Agent Registry</span></div>
+<div class="step"><span class="pass">  ✓ signature valid (no replay)</span></div>
+<div class="step"><span class="pass">  ✓ injects header x-agent-verified=true</span></div>
+<div class="step"><span class="arrow">↓</span></div>
+<div class="step"><span class="label">[Sepiia backend]</span> sees the header → treats as a normal purchase</div>
+<div class="step"><span class="meta">  Sepiia code changes: <strong>0 lines</strong></span></div>
+      </div>
+    `
+  },
+  visa: {
+    visual: `
+      <div class="phone">
+        <div class="notch"></div>
+        <div class="phone-screen merchant-page ateneo visa-mode">
+          <div class="status-bar"><span>09:43</span><span>⚡ 95%</span></div>
+          <div class="top-banner" style="background:#f5e6d3;">
+            <div class="brand">El Ateneo</div>
+            <div style="font-size:10px;color:#6d2929;letter-spacing:1px;">GRAND SPLENDID · BUENOS AIRES</div>
+          </div>
+          <div class="verified-banner">
+            <span>✓</span>
+            <div>
+              <div>Trusted Agent verified · Santander Assistant</div>
+              <div style="font-size:10px;font-weight:400;opacity:0.85;">Visa TAP · PAR linked to loyalty customer</div>
+            </div>
+          </div>
+          <div class="item">
+            <div class="img">📖</div>
+            <div class="info">
+              <div class="n">Ficciones</div>
+              <div style="font-size:11px;color:#57606a;">Jorge Luis Borges · ed. clásica</div>
+              <div class="p">ARS 12.500</div>
+            </div>
+          </div>
+          <div style="padding:10px 18px;background:#f9f4ec;font-size:11px;color:#57606a;">
+            <strong style="color:#6d2929;">PAR detected:</strong> El Ateneo recognizes the user behind the agent is already a loyalty customer — applies 5% discount with no need to show a loyalty card.
+          </div>
+        </div>
+      </div>
+      <div class="legend">El Ateneo Grand Splendid — iconic Buenos Aires bookstore</div>
+    `,
+    backend: `
+      <div class="backend-flow">
+<div class="step"><span class="label">[Santander Asistente]</span> → POST con TAP signature</div>
+<div class="step"><span class="meta">  + query params: par, intent_summary, loyalty_id</span></div>
+<div class="step"><span class="arrow">↓</span></div>
+<div class="step"><span class="label">[El Ateneo CDN]</span> Visa TAP middleware</div>
+<div class="step"><span class="pass">  ✓ agt_santander_compras_v2 → visa/agent-registry: trusted</span></div>
+<div class="step"><span class="pass">  ✓ PAR V00100088... found in loyalty DB</span></div>
+<div class="step"><span class="pass">  → 5% discount applied</span></div>
+<div class="step"><span class="arrow">↓</span></div>
+<div class="step"><span class="label">[El Ateneo]</span> prepares cart with adjusted price</div>
+      </div>
+      <div style="background:#1a1f29;border-left:3px solid #6e40c9;padding:10px 12px;margin-top:10px;border-radius:0 6px 6px 0;font-size:12px;">
+        💡 <strong>PAR (Payment Account Reference)</strong> is the key difference on the Visa side: identifies the customer without exposing the PAN. Enables loyalty + risk scoring without the real card number.
+      </div>
+    `
+  },
+  insight: "<strong>商户看到的 ≠ 用户看到的</strong>:用户在 Copilot / Santander Asistente 里聊天,商户网站则是被 Agent 后台访问的。<br>**Sepiia 不知道是哪个具体的人在买,只知道是 \"通过 Mastercard 注册的 Copilot Agent\"**。这种「半匿名」在 PSD2 之下是合规的——身份证明在卡组织那边。<br>El Ateneo 还能拿到 PAR → 给老顾客打折(用户根本没看到这个折扣怎么来的)。",
+  who: "<strong>Agent</strong>:用 ed25519 / ECDSA 私钥签 HTTP 请求<br><strong>CDN(Cloudflare/Fastly/Akamai)</strong>:edge 验签,商户无感<br><strong>商户后端</strong>:看到 \"verified agent\" 标签,正常处理(可选叠加 PAR loyalty)"
+},
+
+// ============ STEP 4: 结算页 + Token 提交 ============
+{
+  title: "结算页:Token 替代真实卡号",
+  timeline: "T+2s · 客户依然看不到",
+  actor: "agent",
+  actorLabel: "Agent → Merchant checkout → Acquirer",
+  mc: {
+    visual: `
+      <div class="phone">
+        <div class="notch"></div>
+        <div class="phone-screen merchant-page sepiia">
+          <div class="status-bar"><span>9:43</span><span>⚡ 100%</span></div>
+          <div class="top-banner">
+            <div class="brand">SEPIIA · CHECKOUT</div>
+            <div style="font-size:10px;color:#57606a;">Order #SP-260302-9821</div>
+          </div>
+          <div class="checkout-form">
+            <div class="form-row"><label>Summary</label><div style="font-size:12px;">1× Organic T-shirt M — €38.00</div></div>
+            <div class="form-row token">
+              <label>Card number (Agentic Token)</label>
+              <div class="v">5413 3300 8963 4521</div>
+              <div style="font-size:9px;color:#8b6914;margin-top:2px;">DTVC: <span style="font-family:monospace;">7f2a8e:agent_cryptogram</span></div>
+            </div>
+            <div class="form-row"><label>Expires</label><div class="v">04/29</div></div>
+            <div class="form-row"><label>CVV</label><div class="v">***</div></div>
+            <button class="pay-btn">Pay €38.00</button>
+            <div style="font-size:10px;color:#8b949e;text-align:center;margin-top:8px;">Sepiia sees this as a normal Mastercard purchase</div>
+          </div>
+        </div>
+      </div>
+      <div class="legend">Standard checkout page — the agent fills fields as if it were a person</div>
+    `,
+    backend: `
+      <pre><span class="c">// ISO 8583 sent by Sepiia's processor (orchestrated by PayOS)</span>
+{
+  <span class="k">"MTI"</span>: <span class="s">"0100"</span>,
+  <span class="k">"DE_2_PAN"</span>: <span class="s">"5413330089634521"</span>, <span class="c">// Token, not the real PAN</span>
+  <span class="k">"DE_4_amount"</span>: <span class="n">3800</span>,
+  <span class="k">"DE_49_currency"</span>: <span class="s">"978"</span>, <span class="c">// EUR</span>
+  <span class="k">"DE_42_merchant"</span>: <span class="s">"ES-SEPIIA-001"</span>,
+  <span class="k">"DE_18_mcc"</span>: <span class="s">"5651"</span>, <span class="c">// Clothing</span>
+  <span class="k">"DE_55_emv"</span>: {
+    <span class="k">"app_cryptogram"</span>: <span class="s">"A3F8B91C..."</span>,
+    <span class="h"><span class="k">"payment_initiator"</span>: <span class="s">"agent"</span>,
+    <span class="k">"agent_id"</span>: <span class="s">"copilot.shopping.v3"</span>,
+    <span class="k">"consent_ref"</span>: <span class="s">"0x9f2a8b...c4e1"</span></span>
+  }
+}</pre>
+      <div style="background:#1a1f29;border-left:3px solid #ffa500;padding:10px 12px;margin-top:10px;border-radius:0 6px 6px 0;font-size:12px;">
+        🎯 <strong>The clever bit</strong>: the PAN field is a Network Token (not the real number). To the processor, ISO 8583 stays ISO 8583. Only DE_55 EMV carries the agent data.
+      </div>
+    `
+  },
+  visa: {
+    visual: `
+      <div class="phone">
+        <div class="notch"></div>
+        <div class="phone-screen merchant-page ateneo visa-mode">
+          <div class="status-bar"><span>09:43</span><span>⚡ 95%</span></div>
+          <div class="top-banner" style="background:#f5e6d3;">
+            <div class="brand">El Ateneo · Checkout</div>
+            <div style="font-size:10px;color:#6d2929;">Order #LH-260312</div>
+          </div>
+          <div class="checkout-form">
+            <div class="form-row"><label>Product</label><div style="font-size:12px;">Ficciones — Borges · ARS 12.500</div></div>
+            <div class="form-row" style="background:#f0f4ff;color:#1A1F71;border:1px solid #1A1F71;font-size:11px;font-weight:500;">
+              💚 Loyalty discount (via PAR): −5% (ARS −625)
+            </div>
+            <div class="form-row token">
+              <label>VTS Token</label>
+              <div class="v">4147 2020 1234 8867</div>
+              <div style="font-size:9px;color:#8b6914;margin-top:2px;">Cryptogram context: agent_initiated_ecom</div>
+            </div>
+            <div class="form-row"><label>Total</label><div class="v" style="color:#cf222e;font-weight:700;">ARS 11.875 (≈ USD $9.31)</div></div>
+            <button class="pay-btn" style="background:#1A1F71;">Pay with Visa</button>
+          </div>
+        </div>
+      </div>
+      <div class="legend">El Ateneo checkout — agent pays using a Visa VTS-tokenized credential</div>
+    `,
+    backend: `
+      <pre>{
+  <span class="k">"MTI"</span>: <span class="s">"0100"</span>,
+  <span class="k">"DE_2_PAN"</span>: <span class="s">"4147202012348867"</span>, <span class="c">// VTS token</span>
+  <span class="k">"DE_4_amount"</span>: <span class="n">1187500</span>,
+  <span class="k">"DE_49_currency"</span>: <span class="s">"032"</span>, <span class="c">// ARS</span>
+  <span class="k">"DE_55_emv"</span>: {
+    <span class="h"><span class="k">"cryptogram_context"</span>: <span class="s">"agent_initiated_ecom"</span>,
+    <span class="k">"tap_attestation_ref"</span>: <span class="s">"agent-registry.visa.com/agt_santander_compras_v2"</span></span>,
+    <span class="k">"token_assurance"</span>: <span class="s">"vts_high"</span>
+  },
+  <span class="k">"acquirer"</span>: <span class="s">"getnet.com.ar"</span> <span class="c">// Santander's acquirer</span>
+}</pre>
+      <div style="background:#1a1f29;border-left:3px solid #4ac26b;padding:10px 12px;margin-top:10px;border-radius:0 6px 6px 0;font-size:12px;">
+        🌎 <strong>Santander's closed loop</strong>: El Ateneo processes via Getnet (Santander). Santander is BOTH Issuer AND Acquirer on the same trade.
+      </div>
+    `
+  },
+  insight: "<strong>客户在这一步彻底「消失」</strong>。Sepiia / El Ateneo 的结算页其实是 Agent 在后台填的——客户的手机屏幕上根本没有切到这个页面。<br>但**用户看不到不代表它不存在**——这是为什么报告里强调「链路全在跑真清算」:如果出问题(库存不足、价格变化),Agent 看到的拒绝码会被翻译回 Copilot/Asistente 给用户。",
+  who: "<strong>Agent</strong>:替用户填 form<br><strong>Merchant payment gateway</strong>:把 token 当卡号送进 ISO 8583<br><strong>Acquirer</strong>(MC 线 = PayOS;Visa 线 = Getnet)<br>这一切在 ~ 1 秒内完成,客户的 Copilot 聊天界面看不到"
+},
+
+// ============ STEP 5: 卡组织验证 ============
+{
+  title: "卡组织 3 道校验 + 风控转发",
+  timeline: "T+3s · 客户依然看不到 — 但这步替代了传统反欺诈",
+  actor: "network",
+  actorLabel: "Mastercard / Visa Network",
+  mc: {
+    visual: `
+      <div class="phone">
+        <div class="notch"></div>
+        <div class="phone-screen" style="background:#0d1117;padding:18px 14px;color:#e6edf3;font-family:monospace;">
+          <div class="status-bar" style="color:#fff;"><span>9:43</span><span>⚡ 100%</span></div>
+          <div style="margin-top:8px;font-size:11px;line-height:1.9;">
+          <div style="color:#EB001B;font-weight:600;margin-bottom:8px;">▶ Mastercard Agent Pay Acceptance Framework</div>
+
+          <div><span style="color:#4ac26b;">✓</span> <strong>Check 1 — Agent attestation</strong></div>
+          <div style="color:#8b949e;padding-left:14px;">copilot.shopping.v3 → registered<br>signature verified ✓</div>
+
+          <div style="margin-top:8px;"><span style="color:#4ac26b;">✓</span> <strong>Check 2 — Policy match</strong></div>
+          <div style="color:#8b949e;padding-left:14px;">consent_hash matches ✓<br>€38 &lt; €50 ✓<br>mcc 5651 ∈ scope ✓<br>not expired ✓</div>
+
+          <div style="margin-top:8px;"><span style="color:#4ac26b;">✓</span> <strong>Check 3 — Behavioral signal</strong></div>
+          <div style="color:#8b949e;padding-left:14px;">trust score 98.4 / 100</div>
+
+          <div style="margin-top:12px;color:#ffa500;">→ forward to Santander España</div>
+          </div>
+        </div>
+      </div>
+      <div class="legend">Mastercard internal console · not visible to customer</div>
+    `,
+    backend: `
+      <pre>{
+  <span class="k">"network_signals_added"</span>: {
+    <span class="k">"agent_trust_score"</span>: <span class="n">98.4</span>,
+    <span class="k">"policy_match"</span>: <span class="s">"PASS"</span>,
+    <span class="k">"behavioral_match"</span>: <span class="s">"PASS"</span>,
+    <span class="h"><span class="k">"channel"</span>: <span class="s">"verified_trusted_agent"</span></span>,
+    <span class="k">"orchestrator"</span>: <span class="s">"payos.ai"</span>
+  }
+}</pre>
+      <div style="background:#1a1f29;border-left:3px solid #ffa500;padding:10px 12px;margin-top:10px;border-radius:0 6px 6px 0;font-size:12px;">
+        🎯 <strong>这一步是卡组织在 Agent 时代的网关价值</strong>:它不只转发报文,还独家加 3 道信号——身份、政策、行为。LLM 公司绕开卡组织 = 失去这 3 道签名背书。OpenAI Instant Checkout 3/4 砍掉就是教训。
+      </div>
+    `
+  },
+  visa: {
+    visual: `
+      <div class="phone">
+        <div class="notch"></div>
+        <div class="phone-screen" style="background:#0d1117;padding:18px 14px;color:#e6edf3;font-family:monospace;">
+          <div class="status-bar" style="color:#fff;"><span>09:43</span><span>⚡ 95%</span></div>
+          <div style="margin-top:8px;font-size:11px;line-height:1.9;">
+          <div style="color:#1A1F71;font-weight:600;margin-bottom:8px;background:rgba(26,31,113,0.2);padding:4px 8px;border-radius:4px;">▶ Visa Intelligent Commerce (VisaNet)</div>
+
+          <div><span style="color:#4ac26b;">✓</span> <strong>TAP signature verification</strong></div>
+          <div style="color:#8b949e;padding-left:14px;">RFC 9421 sig valid ✓<br>agent cert chain ok ✓</div>
+
+          <div style="margin-top:8px;"><span style="color:#4ac26b;">✓</span> <strong>Cloud Token Framework</strong></div>
+          <div style="color:#8b949e;padding-left:14px;">VTS token active ✓<br>domain restriction matched ✓<br>cryptogram_context ok ✓</div>
+
+          <div style="margin-top:8px;"><span style="color:#4ac26b;">✓</span> <strong>Newgen Agent Score</strong></div>
+          <div style="color:#8b949e;padding-left:14px;">92 / 100 (above threshold 80)</div>
+
+          <div style="margin-top:12px;color:#ffa500;">→ forward to Santander Argentina</div>
+          </div>
+        </div>
+      </div>
+      <div class="legend">VisaNet — VIC + TAP overlay on the existing network</div>
+    `,
+    backend: `
+      <pre>{
+  <span class="k">"vic_signals"</span>: {
+    <span class="k">"tap_verified"</span>: <span class="s">"true"</span>,
+    <span class="k">"agent_score"</span>: <span class="n">92</span>,
+    <span class="k">"token_assurance"</span>: <span class="s">"vts_high"</span>,
+    <span class="h"><span class="k">"settlement_options"</span>: [<span class="s">"visa_fiat"</span>, <span class="s">"stablecoin_usdc"</span>]</span>
+  }
+}</pre>
+      <div style="background:#1a1f29;border-left:3px solid #6e40c9;padding:10px 12px;margin-top:10px;border-radius:0 6px 6px 0;font-size:12px;">
+        🎯 Visa offers 2 settlement rails here (fiat or stablecoin). Santander chose fiat for this pilot — but the stablecoin rail (USDC on 9 chains) was already live.
+      </div>
+    `
+  },
+  insight: "**这 3 道校验在 Agent 时代取代了过去的反欺诈模型**——传统模型看鼠标轨迹、停留时间、IP 漂移,Agent 上全部失效。<br>新的「看授权」逻辑:每笔交易都有一份用户签名的 consent + 一份卡组织签名的 attestation。",
+  who: "<strong>卡组织网络</strong>:3 道独家信号叠加<br>对客户完全不可见"
+},
+
+// ============ STEP 6: 发卡行决策 ============
+{
+  title: "发卡行(Santander)做最终授权决策",
+  timeline: "T+3.5s · 客户依然看不到",
+  actor: "issuer",
+  actorLabel: "Santander Issuer",
+  mc: {
+    visual: `
+      <div class="phone">
+        <div class="notch"></div>
+        <div class="phone-screen" style="background:#0d1117;padding:18px 14px;color:#e6edf3;font-family:monospace;">
+          <div class="status-bar" style="color:#fff;"><span>9:43</span><span>⚡ 100%</span></div>
+          <div style="margin-top:8px;font-size:11px;line-height:1.9;">
+          <div style="color:#EC0000;font-weight:600;margin-bottom:8px;">▶ Santander España · Risk Engine</div>
+
+          <div><span style="color:#4ac26b;">✓</span> Channel: verified_trusted_agent</div>
+          <div><span style="color:#4ac26b;">✓</span> consent_hash matches local DB</div>
+          <div><span style="color:#4ac26b;">✓</span> €4,230 balance available</div>
+          <div><span style="color:#4ac26b;">✓</span> Agent spend today: €38 / €5,000 cap</div>
+          <div><span style="color:#4ac26b;">✓</span> No fraud alerts</div>
+
+          <div style="margin-top:14px;color:#ffa500;font-size:13px;">→ APPROVED</div>
+          <div style="color:#8b949e;font-size:10px;">auth: A3F921 · 1.2s</div>
+          </div>
+        </div>
+      </div>
+    `,
+    backend: `
+      <pre>{
+  <span class="k">"MTI"</span>: <span class="s">"0110"</span>,
+  <span class="k">"DE_39_response"</span>: <span class="s">"00"</span>,
+  <span class="k">"DE_38_auth_code"</span>: <span class="s">"A3F921"</span>,
+  <span class="h"><span class="k">"sca_delegated_to_consent"</span>: <span class="s">"true"</span></span>
+}</pre>
+      <div style="background:#1a1f29;border-left:3px solid #ffa500;padding:10px 12px;margin-top:10px;border-radius:0 6px 6px 0;font-size:12px;">
+        ⚠️ <strong>The sca_delegated_to_consent=true field is the key compliance signal</strong>: PSD2/PSD3 doesn't explicitly authorize this. Santander is in a grey zone. EBA / FCA are watching.
+      </div>
+    `
+  },
+  visa: {
+    visual: `
+      <div class="phone">
+        <div class="notch"></div>
+        <div class="phone-screen" style="background:#0d1117;padding:18px 14px;color:#e6edf3;font-family:monospace;">
+          <div class="status-bar" style="color:#fff;"><span>09:43</span><span>⚡ 95%</span></div>
+          <div style="margin-top:8px;font-size:11px;line-height:1.9;">
+          <div style="color:#EC0000;font-weight:600;margin-bottom:8px;">▶ Santander Argentina</div>
+
+          <div><span style="color:#4ac26b;">✓</span> VIC trusted_agent_channel</div>
+          <div><span style="color:#4ac26b;">✓</span> Passkey-bound credential active</div>
+          <div><span style="color:#4ac26b;">✓</span> Agent Score 92 &gt; threshold 80</div>
+          <div><span style="color:#4ac26b;">✓</span> Customer has credit available</div>
+          <div><span style="color:#4ac26b;">✓</span> AR cross-border purchase in scope</div>
+
+          <div style="margin-top:14px;color:#ffa500;font-size:13px;">→ APPROVED</div>
+          <div style="color:#8b949e;font-size:10px;">auth: V92K38</div>
+          </div>
+        </div>
+      </div>
+    `,
+    backend: `
+      <pre>{
+  <span class="k">"response_code"</span>: <span class="s">"00"</span>,
+  <span class="k">"auth_code"</span>: <span class="s">"V92K38"</span>,
+  <span class="k">"settlement_currency"</span>: <span class="s">"USD"</span>,
+  <span class="h"><span class="k">"fx_rate_applied"</span>: <span class="s">"VIC_dynamic_fx"</span></span>
+}</pre>
+    `
+  },
+  insight: "Santander 见到「verified_trusted_agent」+ consent hash 一致 → 直接放行,**不再要求用户做任何 challenge**。<br>这是 PSD2/PSD3 灰区的实操体现:监管没明说允许,也没明说禁止。EBA / FCA / ECB 现在都在盯。",
+  who: "<strong>Santander Issuer 风控系统</strong>(已为 agent 改造):综合卡组织信号 + 自家数据决策<br>**用户全程没出现,也没收到 challenge**"
+},
+
+// ============ STEP 7: 用户回到画面 ============
+{
+  title: "用户回到画面 — 一条事后通知",
+  timeline: "T+4s 推送 / T+1 ~ T+2 清算 / T+? 争议",
+  actor: "user",
+  actorLabel: "Push notification → User",
+  mc: {
+    visual: `
+      <div class="phone">
+        <div class="notch"></div>
+        <div class="phone-screen lockscreen">
+          <div class="status-bar" style="color:#fff;"><span>9:43</span><span>⚡ 100%</span></div>
+          <div style="height:60px;"></div>
+          <div class="time">9:43</div>
+          <div class="date">Sunday, March 2</div>
+
+          <div class="notification">
+            <div class="header">
+              <div class="app-icon">S</div>
+              <span class="app-name">SANTANDER</span>
+              <span class="time-ago">now</span>
+            </div>
+            <div class="title">✦ Copilot completed your purchase</div>
+            <div class="body">1× Organic T-shirt · SEPIIA<br>€38.00 · Mastercard •••• 4521</div>
+          </div>
+
+          <div class="notification" style="opacity:0.7;">
+            <div class="header">
+              <div class="app-icon" style="background:#0078D4;">C</div>
+              <span class="app-name">COPILOT</span>
+              <span class="time-ago">1m ago</span>
+            </div>
+            <div class="body">Done. Your T-shirt arrives Monday. ✓</div>
+          </div>
+
+          <div style="position:absolute;bottom:30px;left:18px;right:18px;text-align:center;color:rgba(255,255,255,0.7);font-size:11px;">
+            ⚠️ Post-hoc notification · no confirmation required
+          </div>
+        </div>
+      </div>
+      <div class="legend">Lock screen iOS — post-transaction notifications</div>
+    `,
+    backend: `
+      <div class="backend-flow">
+<div class="step"><span class="label">[Clearing]</span> T+1 día</div>
+<div class="step"><span class="meta">  Mastercard → PayOS → Sepiia acquirer → €38 settled</span></div>
+<div class="step"><span class="meta">  indicator: <span class="pass">agent-initiated</span></span></div>
+<div class="step"><span class="arrow">↓</span></div>
+<div class="step"><span class="label">[Chargeback rules]</span></div>
+<div class="step"><span class="meta">  If user disputes:</span></div>
+<div class="step"><span class="meta">  - consent signed by user ✓</span></div>
+<div class="step"><span class="meta">  - agent attestation by MC ✓</span></div>
+<div class="step"><span class="meta">  - cart submission signed ✓</span></div>
+<div class="step"><span class="meta">  → non-repudiation chain</span></div>
+<div class="step"><span class="meta">  But the formal chargeback rules are <strong>not yet written</strong></span></div>
+      </div>
+      <div style="background:#1a1f29;border-left:3px solid #cf222e;padding:10px 12px;margin-top:10px;border-radius:0 6px 6px 0;font-size:12px;">
+        🚨 <strong>El gap legal real</strong>: if Copilot mistakenly buys the wrong thing, who pays? <strong>No rule written yet</strong>. Mastercard chargeback rulebook prediction: 2027 H1.
+      </div>
+    `
+  },
+  visa: {
+    visual: `
+      <div class="phone">
+        <div class="notch"></div>
+        <div class="phone-screen lockscreen" style="background: linear-gradient(180deg, rgba(0,0,0,0.6), rgba(0,0,0,0.3) 30%, transparent 50%, rgba(0,0,0,0.4)), linear-gradient(135deg, #1a1f71 0%, #4a1d6e 50%, #1a1f71 100%);">
+          <div class="status-bar" style="color:#fff;"><span>09:43</span><span>⚡ 95%</span></div>
+          <div style="height:60px;"></div>
+          <div class="time">09:43</div>
+          <div class="date">Thursday, March 12</div>
+
+          <div class="notification visa">
+            <div class="header">
+              <div class="app-icon">S</div>
+              <span class="app-name">SANTANDER</span>
+              <span class="time-ago">2s ago</span>
+            </div>
+            <div class="title">📚 Your assistant bought a book</div>
+            <div class="body">"Ficciones" — Borges · El Ateneo<br>USD $9.31 · Visa •••• 8867<br>Hotel delivery: Mar 13–14</div>
+          </div>
+
+          <div class="notification" style="opacity:0.7;background:rgba(26,31,113,0.5);">
+            <div class="header">
+              <div class="app-icon visa">S</div>
+              <span class="app-name">SANTANDER · ASISTENTE</span>
+              <span class="time-ago">2s ago</span>
+            </div>
+            <div class="body">Want me to find anything else for your trip?</div>
+          </div>
+
+          <div style="position:absolute;bottom:30px;left:18px;right:18px;text-align:center;color:rgba(255,255,255,0.7);font-size:11px;">
+            Settlement: VisaNet fiat (T+1) · stablecoin available but not used in this pilot
+          </div>
+        </div>
+      </div>
+      <div class="legend">Assistant stays inside Santander Móvil — offers more purchases</div>
+    `,
+    backend: `
+      <div class="backend-flow">
+<div class="step"><span class="label">[Settlement options]</span></div>
+<div class="step"><span class="meta">  A) Fiat: VisaNet → Acquirer AR(Getnet) → El Ateneo</span></div>
+<div class="step"><span class="meta">     T+1 ~ T+2 ARS settled</span></div>
+<div class="step"><span class="meta">  B) Stablecoin: USDC sobre Solana/Base</span></div>
+<div class="step"><span class="meta">     T+ seconds, 9 chains support (2026/04/29)</span></div>
+<div class="step"><span class="meta">     $7B annualized run rate</span></div>
+<div class="step"><span class="pass">  Pilot used A — but option B already exists</span></div>
+      </div>
+    `
+  },
+  insight: "<strong>三件事在这一步同时定型:</strong><br>1. <strong>事后告知替代事前确认</strong> — Santander 是少数敢于这么做的银行,SCA 体验转身<br>2. <strong>清算多轨</strong> — Visa 已 9 链跑 $70 亿年化稳定币;Mastercard 6/10 上线 AP4M 机器版上链<br>3. <strong>争议规则空白</strong> — 这是 Agent 商业化最关键法律 gap,预测 2027 H1 卡组织 rulebook 落地",
+  who: "<strong>清算</strong>:卡组织 fiat rails(Visa 这边可选稳定币)<br><strong>用户</strong>:收 push,不需点确认<br><strong>商户</strong>:T+1/2 拿到钱,对账单上标 'agent-initiated'<br><strong>争议解决方</strong>(Riskified / Justt)正在游说写 'agent liability shift' 入 chargeback rulebook"
+}
+
+];
+
+// ============ Render ============
+let currentStep = 0;
+let currentLine = "mc";
+
+const navEl = document.getElementById("step-nav");
+const contentEl = document.getElementById("step-content");
+const prevBtn = document.getElementById("prev-btn");
+const nextBtn = document.getElementById("next-btn");
+
+const stepTitles = ["授权 Agent", "下指令", "出现在商户", "Token 提交", "网络验证", "Issuer 决策", "事后通知"];
+
+function renderNav() {
+  navEl.innerHTML = STEPS.map((s, i) => {
+    const cls = i === currentStep ? "active" : i < currentStep ? "done" : "";
+    return `<button class="${cls}" onclick="goStep(${i})">${i+1}. ${stepTitles[i]}</button>`;
+  }).join("");
+}
+
+function renderStep() {
+  const s = STEPS[currentStep];
+  const line = s[currentLine];
+  contentEl.innerHTML = `
+    <div class="card">
+      <h2>
+        步骤 ${currentStep + 1} / 7 — ${s.title}
+        <span class="badge ${s.actor}">${s.actorLabel}</span>
+      </h2>
+      <div class="timeline">⏱ ${s.timeline}</div>
+      <div class="row">
+        <div>${line.visual}</div>
+        <div>
+          <div class="panel"><h3>后台数据流</h3>${line.backend}</div>
+          <div class="panel" style="margin-top:12px;"><h3>谁在做事</h3><div class="who-list">${s.who}</div></div>
+        </div>
+      </div>
+      <div class="insight">💡 ${s.insight}</div>
+    </div>
+  `;
+  prevBtn.disabled = currentStep === 0;
+  nextBtn.disabled = currentStep === STEPS.length - 1;
+  nextBtn.textContent = currentStep === STEPS.length - 1 ? "✓ 完成" : "下一步 →";
+  renderNav();
+}
+
+function goStep(i) { currentStep = i; renderStep(); window.scrollTo({ top: 0, behavior: "smooth" }); }
+window.goStep = goStep;
+prevBtn.onclick = () => goStep(Math.max(0, currentStep - 1));
+nextBtn.onclick = () => goStep(Math.min(STEPS.length - 1, currentStep + 1));
+
+document.querySelectorAll("#line-toggle button").forEach(btn => {
+  btn.onclick = () => {
+    currentLine = btn.dataset.line;
+    document.querySelectorAll("#line-toggle button").forEach(b => {
+      b.classList.remove("active");
+      if (b.dataset.line === currentLine) b.classList.add("active");
+    });
+    renderStep();
+  };
+});
+
+renderStep();
+</script>
+
+</body>
+</html>
